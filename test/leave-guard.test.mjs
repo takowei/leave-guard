@@ -114,6 +114,34 @@ test("回來時沒有 focus 事件，觸碰頁面也算回來", async () => {
   assert.deepEqual(await types(), ["blur"]);
 });
 
+test("系統列：觸控被中斷、全螢幕高度改變、畫面停止更新都會警告", async () => {
+  const dismiss = async () => {
+    await page.locator("#warning[open]").waitFor();
+    assert.match(await reason(), /通知欄/);
+    await page.click("#warning-stay");
+    await page.waitForTimeout(3000); // 同一類警告的冷卻時間
+  };
+  await page.evaluate(() => document.dispatchEvent(new Event("touchcancel")));
+  await dismiss();
+
+  await page.click("#fullscreen");
+  await page.waitForTimeout(2000);
+  await page.evaluate(() =>
+    Object.defineProperty(window, "innerHeight", { value: innerHeight - 40, configurable: true }),
+  );
+  await dismiss();
+
+  await page.evaluate(() => (window.requestAnimationFrame = () => 0));
+  await dismiss();
+  assert.deepEqual(await types(), ["systemui", "systemui", "systemui"]);
+});
+
+test("正常停留與捲動時不誤報", async () => {
+  await page.mouse.wheel(0, 500);
+  await page.waitForTimeout(3000);
+  assert.deepEqual(await types(), []);
+});
+
 test("關閉或重新整理會跳瀏覽器確認視窗，取消後留在原頁", async () => {
   let dialogType;
   page.once("dialog", (dialog) => {

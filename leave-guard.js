@@ -9,6 +9,12 @@
   const TICK_MS = 1000;
   const BLUR_DELAY_MS = 50;
   const SLEEP_GAP_MS = 5000;
+  const POLL_MS = 250;
+  const FRAME_STALL_MS = 600;
+  const SYSTEM_UI_COOLDOWN_MS = 3000;
+  const FULLSCREEN_SETTLE_MS = 1500;
+  const TOP_EDGE_PX = 24;
+  const BAR_HEIGHT_PX = 20;
   const SHRINK_RATIO = 0.75;
   const ACTIVITY_EVENTS = ["pointermove", "pointerdown", "keydown", "wheel", "touchstart"];
   const noop = () => {};
@@ -42,6 +48,7 @@
       this.#listen();
       this.#armBackButton();
       this.timer = setInterval(() => this.#tick(), TICK_MS);
+      this.#watchSystemUi();
       this.#checkSecondScreen();
       if (document.hidden) this.#beginAway("hidden");
     }
@@ -52,6 +59,8 @@
       this.running = false;
       this.controller.abort();
       clearInterval(this.timer);
+      clearInterval(this.pollTimer);
+      cancelAnimationFrame(this.frameRequest);
     }
 
     #listen() {
@@ -197,8 +206,86 @@
 
     #handleFullscreen() {
       const isFullscreen = Boolean(document.fullscreenElement);
+      this.#settleViewport();
       if (this.wasFullscreen && !isFullscreen) this.#emit("fullscreen");
       this.wasFullscreen = isFullscreen;
+    }
+
+    // 手機的通知欄蓋在網頁上，通常不算切走，只能靠各種間接訊號判斷。
+    #watchSystemUi() {
+      const { signal } = this.controller;
+      const options = { signal, passive: true, capture: true };
+      const onFrame = () => {
+        this.lastFrame = performance.now();
+        this.frameRequest = requestAnimationFrame(onFrame);
+      };
+      this.lastSystemUi = 0;
+      this.stalledPolls = 0;
+      this.hadFocus = document.hasFocus();
+      this.#settleViewport();
+      onFrame();
+      this.pollTimer = setInterval(() => this.#pollSystemUi(), POLL_MS);
+      document.addEventListener("touchcancel", () => this.#emitSystemUi(), options);
+      document.addEventListener(
+        "touchstart",
+        ({ touches }) => {
+          if (document.fullscreenElement && touches[0].clientY <= TOP_EDGE_PX) this.#emitSystemUi();
+        },
+        options,
+      );
+    }
+
+    #settleViewport() {
+      this.settledAt = performance.now() + FULLSCREEN_SETTLE_MS;
+      this.viewport = null;
+    }
+
+    #emitSystemUi() {
+      const now = performance.now();
+      const isRepeat = this.lastSystemUi && now - this.lastSystemUi < SYSTEM_UI_COOLDOWN_MS;
+      if (this.away || document.hidden || isRepeat) return;
+      this.lastSystemUi = now;
+      this.#emit("systemui");
+    }
+
+    #pollSystemUi() {
+      this.#pollFocus();
+      if (document.hidden) {
+        this.stalledPolls = 0;
+        this.lastFrame = performance.now();
+        return;
+      }
+      // 計時器照跑、畫面卻不更新，代表網頁被蓋住；連續兩次才算，排除一時卡頓。
+      const isStalled = performance.now() - this.lastFrame > FRAME_STALL_MS;
+      this.stalledPolls = isStalled ? this.stalledPolls + 1 : 0;
+      if (this.stalledPolls === 2) this.#emitSystemUi();
+      this.#pollViewport();
+    }
+
+    #pollFocus() {
+      const hasFocus = document.hasFocus();
+      if (hasFocus === this.hadFocus) return;
+      this.hadFocus = hasFocus;
+      if (hasFocus) this.#handleFocus();
+      else this.#handleBlur();
+    }
+
+    // 全螢幕時高度改變，代表系統列被拉出來；轉向和螢幕鍵盤除外。
+    #pollViewport() {
+      const isTyping = document.activeElement?.matches(
+        "input, textarea, select, [contenteditable]",
+      );
+      if (!document.fullscreenElement || isTyping) {
+        this.viewport = null;
+        return;
+      }
+      if (performance.now() < this.settledAt) return;
+      const { innerWidth: width, innerHeight: height } = window;
+      const previous = this.viewport;
+      this.viewport = { width, height };
+      if (previous?.width === width && Math.abs(previous.height - height) >= BAR_HEIGHT_PX) {
+        this.#emitSystemUi();
+      }
     }
 
     #handleResize() {

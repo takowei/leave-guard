@@ -18,6 +18,12 @@
       warning: "你點到了這個網頁以外的地方",
       level: "alert",
     },
+    systemui: {
+      name: "下拉手機通知欄、功能列",
+      hint: "手機進入全螢幕後最容易抓到",
+      warning: "你可能拉出了手機的通知欄或功能列",
+      level: "alert",
+    },
     unload: {
       name: "關閉、重新整理、改網址",
       hint: "按 F5，會先跳出瀏覽器的確認視窗",
@@ -228,6 +234,20 @@
     render();
   }
 
+  function enterFullscreen() {
+    return document.documentElement.requestFullscreen();
+  }
+
+  function handleToggle() {
+    if (state.active) {
+      stopWatching();
+      return;
+    }
+    startWatching();
+    const isPhone = matchMedia("(pointer: coarse)").matches;
+    if (isPhone && document.fullscreenEnabled) enterFullscreen().catch(() => {}); // 按鈕仍可手動進入
+  }
+
   function stopWatching() {
     guard.stop();
     if ($("warning").open) closeWarning(false);
@@ -344,9 +364,9 @@
   async function init() {
     renderDetectors();
     render();
-    $("toggle").addEventListener("click", () => (state.active ? stopWatching() : startWatching()));
+    $("toggle").addEventListener("click", handleToggle);
     $("fullscreen").addEventListener("click", () =>
-      document.documentElement.requestFullscreen().catch(() => showToast("瀏覽器不允許進入全螢幕")),
+      enterFullscreen().catch(() => showToast("瀏覽器不允許進入全螢幕")),
     );
     $("export").addEventListener("click", exportCsv);
     $("notify").addEventListener("change", toggleNotify);
