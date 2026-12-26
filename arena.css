@@ -1,0 +1,35 @@
+.paper {
+  position: relative;
+}
+
+.paper canvas {
+  display: block;
+  width: 100%;
+  pointer-events: none;
+}
+
+#cover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  font-size: 1.25rem;
+  color: #fff;
+  background: var(--alarm);
+  border-color: var(--alarm);
+}
+
+.choices {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.5rem;
+}
+
+.choices button {
+  padding-inline: 0;
+}
+
+#join {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+}

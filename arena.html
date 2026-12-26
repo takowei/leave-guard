@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-Hant" translate="no">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="google" content="notranslate" />
+    <title>攻防戰</title>
+    <link rel="stylesheet" href="style.css?v=10" />
+    <link rel="stylesheet" href="quiz.css?v=10" />
+    <link rel="stylesheet" href="copy-guard.css?v=10" />
+    <link rel="stylesheet" href="arena.css?v=10" />
+  </head>
+  <body>
+    <main class="quiz">
+      <section id="intro">
+        <h1>攻防戰</h1>
+        <p>你的目標：把題目的文字帶出去，而且不留下警告。</p>
+        <form id="join">
+          <label for="player">代號（會印在題目上，只留在這一頁）</label>
+          <input id="player" type="text" maxlength="12" autocomplete="off" required />
+          <button type="submit">開始進攻</button>
+        </form>
+      </section>
+      <section id="round" hidden>
+        <p id="status" role="status"></p>
+        <div class="paper">
+          <canvas id="paper" role="img" aria-label="題目以圖片顯示，無法朗讀"></canvas>
+          <button id="cover" type="button" hidden>題目已遮住，點這裡繼續</button>
+        </div>
+        <div id="choices" class="choices"></div>
+        <p id="blocked" role="status"></p>
+      </section>
+      <section id="result" hidden>
+        <h1>進攻結束</h1>
+        <p id="summary"></p>
+        <ol id="log" class="log"></ol>
+        <button id="again" type="button">再攻一次</button>
+      </section>
+    </main>
+    <script src="leave-guard.js?v=10"></script>
+    <script src="copy-guard.js?v=10"></script>
+    <script src="arena.js?v=10"></script>
+  </body>
+</html>
