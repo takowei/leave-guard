@@ -86,11 +86,32 @@ test("只失去焦點時記為 blur，且立即警告", async () => {
 
 test("焦點仍在頁面內（例如 iframe）時不誤報", async () => {
   await page.evaluate(() => {
+    const frame = document.body.appendChild(document.createElement("iframe"));
+    frame.focus();
+    window.dispatchEvent(new Event("blur"));
+  });
+  await page.waitForTimeout(150);
+  assert.deepEqual(await types(), []);
+});
+
+test("手機下拉通知欄：有 blur 但 hasFocus 仍為 true，也要警告", async () => {
+  await page.evaluate(() => {
     document.hasFocus = () => true;
     window.dispatchEvent(new Event("blur"));
   });
-  await page.waitForTimeout(50);
-  assert.deepEqual(await types(), []);
+  await page.locator("#warning[open]").waitFor();
+  await page.waitForTimeout(1200);
+  assert.equal(await page.getAttribute("body", "data-status"), "away");
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  assert.deepEqual(await types(), ["blur"]);
+});
+
+test("回來時沒有 focus 事件，觸碰頁面也算回來", async () => {
+  await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+  await page.locator("#warning[open]").waitFor();
+  await page.click("#warning-stay");
+  assert.equal(await page.getAttribute("body", "data-status"), "here");
+  assert.deepEqual(await types(), ["blur"]);
 });
 
 test("關閉或重新整理會跳瀏覽器確認視窗，取消後留在原頁", async () => {

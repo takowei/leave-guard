@@ -7,6 +7,7 @@
  */
 (function () {
   const TICK_MS = 1000;
+  const BLUR_DELAY_MS = 50;
   const SLEEP_GAP_MS = 5000;
   const SHRINK_RATIO = 0.75;
   const ACTIVITY_EVENTS = ["pointermove", "pointerdown", "keydown", "wheel", "touchstart"];
@@ -31,6 +32,8 @@
       if (this.running) return;
       this.running = true;
       this.exitAllowed = false;
+      this.blurred = false;
+      this.confirmingUnload = false;
       this.controller = new AbortController();
       this.largestArea = windowArea();
       this.isShrunk = false;
@@ -60,7 +63,7 @@
         document.hidden ? this.#beginAway("hidden") : this.#checkReturn(),
       );
       on(window, "blur", () => this.#handleBlur());
-      on(window, "focus", () => this.#checkReturn());
+      on(window, "focus", () => this.#handleFocus());
       on(window, "beforeunload", (event) => this.#handleBeforeUnload(event));
       on(window, "popstate", (event) => this.#handlePopState(event));
       on(window, "resize", () => this.#handleResize());
@@ -71,6 +74,8 @@
       if (window.screen.addEventListener) {
         on(window.screen, "change", () => this.#checkSecondScreen());
       }
+      on(document, "pointerdown", () => this.#handleTouch(), { capture: true });
+      on(document, "keydown", () => this.#handleTouch(), { capture: true });
       for (const type of ACTIVITY_EVENTS) {
         on(document, type, () => this.#markActive(), { passive: true, capture: true });
       }
@@ -104,20 +109,36 @@
     }
 
     #checkReturn() {
-      if (!document.hidden && document.hasFocus()) this.#endAway();
+      if (this.away?.type === "hidden" && !document.hidden && document.hasFocus()) this.#endAway();
     }
 
-    // 點進頁面內的 iframe 也會讓 window 失焦，延後一拍用 hasFocus 排除。
+    // 有些手機回到頁面時不送 focus，改以觸碰頁面判定已經回來。
+    #handleTouch() {
+      if (this.away?.type === "blur") this.#handleFocus();
+    }
+
+    // 不能用 hasFocus 過濾：手機下拉通知欄時，它可能仍回報有焦點。
+    // 只排除點進頁面內 iframe，以及瀏覽器關閉前的確認視窗造成的失焦。
     #handleBlur() {
+      this.blurred = true;
       setTimeout(() => {
-        if (this.running && !document.hasFocus()) this.#beginAway("blur");
-      }, 0);
+        const isInsideFrame = document.activeElement?.tagName === "IFRAME";
+        if (!this.running || !this.blurred || isInsideFrame || this.confirmingUnload) return;
+        this.#beginAway("blur");
+      }, BLUR_DELAY_MS);
+    }
+
+    #handleFocus() {
+      this.blurred = false;
+      if (!document.hidden) this.#endAway();
     }
 
     #handleBeforeUnload(event) {
       if (this.exitAllowed || !this.isEnabled("unload")) return;
       event.preventDefault();
       event.returnValue = true; // 舊版瀏覽器需要
+      this.confirmingUnload = true;
+      setTimeout(() => (this.confirmingUnload = false), 500); // 視窗開著時計時會暫停
       this.#emit("unload");
     }
 

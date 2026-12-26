@@ -14,11 +14,13 @@
   let hadFocus = document.hasFocus();
   let lastFrame = performance.now();
 
+  const LABELS = { blur: "blur 失去焦點", focus: "focus 取得焦點" };
+
   function add(name) {
     const item = document.createElement("li");
     const seconds = ((performance.now() - startedAt) / 1000).toFixed(1);
     const focus = document.hasFocus() ? "有焦點" : "無焦點";
-    item.textContent = `${seconds} 秒　${name}（${document.visibilityState}，${focus}）`;
+    item.textContent = `${seconds} 秒　${LABELS[name] ?? name}（${document.visibilityState}，${focus}）`;
     log.append(item);
     empty.hidden = true;
   }
