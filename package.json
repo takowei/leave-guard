@@ -1,0 +1,11 @@
+{
+  "name": "leave-guard",
+  "private": true,
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "format": "prettier --write --print-width 100 ."
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.1"
+  }
+}
