@@ -1,5 +1,6 @@
 .paper {
   position: relative;
+  touch-action: none;
 }
 
 .paper canvas {

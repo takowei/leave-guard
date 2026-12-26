@@ -29,21 +29,40 @@ test("題目文字不出現在網頁內容裡", async () => {
   assert.doesNotMatch(text, /二元搜尋樹|preorder|中序後繼|節點/);
 });
 
-test("離開時遮住題目並記警告，回來點一下才恢復", async () => {
-  // 有題目時會有深色文字；遮住後整張只剩白色。
-  const hasInk = () =>
-    page.evaluate(() => {
-      const canvas = document.querySelector("#paper");
-      const { data } = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height);
-      return data.some((value) => value < 100);
-    });
-  assert.equal(await hasInk(), true);
+// 統計題目區露出的白底高度占比；全蓋住時接近 0。
+const visibleShare = () =>
+  page.evaluate(() => {
+    const canvas = document.querySelector("#paper");
+    const { data } = canvas.getContext("2d").getImageData(canvas.width - 2, 0, 1, canvas.height);
+    let open = 0;
+    for (let i = 0; i < data.length; i += 4) if (data[i] > 150) open += 1;
+    return open / canvas.height;
+  });
+
+const press = async () => {
+  const box = await page.locator("#paper").boundingBox();
+  await page.mouse.move(box.x + 100, box.y + 200);
+  await page.mouse.down();
+};
+
+test("平常全部蓋住，按住只露出一小條，放開又蓋住", async () => {
+  assert.equal(await visibleShare(), 0);
+  await press();
+  const share = await visibleShare();
+  assert.ok(share > 0.05 && share < 0.25, `露出 ${share}`);
+  await page.mouse.up();
+  assert.equal(await visibleShare(), 0);
+});
+
+test("按住時離開會遮住題目並記警告，回來點一下才能繼續", async () => {
+  await press();
   await page.evaluate(() => window.dispatchEvent(new Event("blur")));
   await page.locator("#cover").waitFor();
-  assert.equal(await hasInk(), false);
   assert.match(await page.textContent("#status"), /警告 1 次/);
+  await page.mouse.up();
   await page.tap("#cover");
-  assert.equal(await hasInk(), true);
+  assert.equal(await page.locator("#cover").isHidden(), true);
+  assert.equal(await visibleShare(), 0);
 });
 
 test("正常作答到結束沒有警告", async () => {

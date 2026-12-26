@@ -2,6 +2,7 @@
 // 鋪浮水印、離開就遮住。答案不放在網頁裡，所以不計分。
 (function () {
   const SECONDS_PER_QUESTION = 45;
+  const SLIT_PX = 64; // 按住時露出的高度，約兩行字
   const LETTERS = ["A", "B", "C", "D"];
   const FONT = '"Noto Sans TC", "PingFang TC", system-ui, sans-serif';
   const QUESTIONS = [
@@ -101,6 +102,31 @@
     pen.fillStyle = "#10261e";
     lines.forEach((line, i) => pen.fillText(line, 12, treeHeight + 30 + i * 30));
     drawWatermark(pen, width, height);
+    drawShutter(pen, width, height);
+  }
+
+  // 只留手指上方一條，單張截圖拿不到整題。
+  function drawShutter(pen, width, height) {
+    const top = game.slitY === null ? height : game.slitY - SLIT_PX;
+    pen.fillStyle = "#00573a";
+    pen.fillRect(0, 0, width, top);
+    pen.fillRect(0, top + SLIT_PX, width, height);
+    if (game.slitY !== null) return;
+    pen.fillStyle = "#fff";
+    pen.fillText("按住這裡並上下移動，才看得到題目", 12, 40);
+  }
+
+  function moveSlit(event) {
+    if (!game || game.isCovered) return;
+    // 手指會擋住字，所以露出的位置在手指上方。
+    game.slitY = event.clientY - $("paper").getBoundingClientRect().top - 12;
+    drawPaper();
+  }
+
+  function closeSlit() {
+    if (!game || game.slitY === null) return;
+    game.slitY = null;
+    drawPaper();
   }
 
   function showStatus() {
@@ -112,6 +138,7 @@
     if (!game) return;
     game.warnings += 1;
     game.isCovered = true;
+    game.slitY = null;
     addLog(`⚠️ ${LEAVE_NAMES[type]}`);
     $("cover").hidden = false;
     drawPaper();
@@ -138,6 +165,7 @@
       return;
     }
     game.secondsLeft = SECONDS_PER_QUESTION;
+    game.slitY = null;
     drawPaper();
     showStatus();
   }
@@ -166,6 +194,7 @@
       warnings: 0,
       blocked: 0,
       isCovered: false,
+      slitY: null,
       log: [],
     };
     $("intro").hidden = true;
@@ -212,6 +241,12 @@
       if (!game.isCovered) nextQuestion();
     });
     $("choices").append(button);
+  }
+  const paperBox = $("paper").parentElement;
+  paperBox.addEventListener("pointerdown", moveSlit);
+  paperBox.addEventListener("pointermove", (event) => event.buttons && moveSlit(event));
+  for (const type of ["pointerup", "pointercancel", "pointerleave"]) {
+    paperBox.addEventListener(type, closeSlit);
   }
   $("join").addEventListener("submit", start);
   $("again").addEventListener("click", () => {
