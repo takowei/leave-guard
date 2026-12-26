@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 250" font-family="sans-serif" font-size="22" font-weight="700" text-anchor="middle">
+  <path fill="#fff" d="M0 0h360v250H0z" />
+  <path fill="none" stroke="#10261e" stroke-width="3" d="M180 40L95 120M180 40l85 80M95 120l-45 85M95 120l45 85M265 120l45 85" />
+  <g fill="#9fd8bf" stroke="#10261e" stroke-width="3">
+    <circle cx="180" cy="40" r="25" />
+    <circle cx="95" cy="120" r="25" />
+    <circle cx="265" cy="120" r="25" />
+    <circle cx="50" cy="205" r="25" />
+    <circle cx="140" cy="205" r="25" />
+    <circle cx="310" cy="205" r="25" />
+  </g>
+  <g fill="#10261e">
+    <text x="180" y="48">8</text>
+    <text x="95" y="128">3</text>
+    <text x="265" y="128">10</text>
+    <text x="50" y="213">1</text>
+    <text x="140" y="213">6</text>
+    <text x="310" y="213">14</text>
+  </g>
+</svg>

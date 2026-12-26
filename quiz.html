@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>測驗偵測實驗</title>
+    <link rel="stylesheet" href="style.css?v=8" />
+    <link rel="stylesheet" href="quiz.css?v=8" />
+  </head>
+  <body>
+    <main class="quiz">
+      <h1>測驗偵測實驗</h1>
+      <section id="intro">
+        <p>按下開始後，用平常考試的方式作答，中途下拉通知欄。警告會寫出是哪個訊號觸發的。</p>
+        <p>請試兩次：一次什麼都不點就下拉，一次在第 3 題打字、鍵盤開著時下拉。</p>
+        <button id="start" type="button">開始測驗</button>
+      </section>
+      <form id="quiz" hidden>
+        <p id="count" role="status">警告 0 次</p>
+        <img
+          src="tree.svg"
+          alt="二元搜尋樹：根是 8，左子樹 3 有子節點 1 和 6，右子樹 10 有右子節點 14"
+        />
+        <fieldset>
+          <legend>1. 上圖的前序走訪（preorder）是哪一個？</legend>
+          <label><input type="radio" name="q1" value="a" /> 1, 3, 6, 8, 10, 14</label>
+          <label><input type="radio" name="q1" value="b" /> 8, 3, 1, 6, 10, 14</label>
+          <label><input type="radio" name="q1" value="c" /> 1, 6, 3, 14, 10, 8</label>
+          <label><input type="radio" name="q1" value="d" /> 8, 3, 10, 1, 6, 14</label>
+        </fieldset>
+        <fieldset>
+          <legend>2. 如果插入 7，它會成為哪個節點的子節點？</legend>
+          <label><input type="radio" name="q2" value="a" /> 3</label>
+          <label><input type="radio" name="q2" value="b" /> 6</label>
+          <label><input type="radio" name="q2" value="c" /> 8</label>
+          <label><input type="radio" name="q2" value="d" /> 10</label>
+        </fieldset>
+        <fieldset>
+          <legend><label for="q3">3. 中序走訪（inorder）的第 5 個數字是多少？</label></legend>
+          <input id="q3" name="q3" type="text" autocomplete="off" />
+        </fieldset>
+        <button type="submit">交卷</button>
+        <p id="score" role="status"></p>
+      </form>
+      <section id="record" hidden>
+        <h2>收到的訊號</h2>
+        <button id="copy" type="button">複製紀錄</button>
+        <ol id="log" class="log"></ol>
+      </section>
+    </main>
+    <dialog id="warning" aria-labelledby="warning-title">
+      <h2 id="warning-title">偵測到你離開測驗</h2>
+      <p>觸發的訊號：</p>
+      <ul id="reasons"></ul>
+      <div class="actions"><button id="back" type="button">回到測驗</button></div>
+    </dialog>
+    <script src="signal-collector.js?v=8"></script>
+    <script src="leave-guard.js?v=8"></script>
+    <script src="quiz.js?v=8"></script>
+  </body>
+</html>

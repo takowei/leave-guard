@@ -1,0 +1,42 @@
+.quiz {
+  display: block;
+  max-width: 44rem;
+  padding-block: 1.5rem 4rem;
+  margin: 0 auto;
+}
+
+.quiz > * + *,
+.quiz section > * + *,
+.quiz form > * + * {
+  margin-top: 1.25rem;
+}
+
+.quiz img {
+  display: block;
+  width: 100%;
+  max-width: 30rem;
+}
+
+.quiz fieldset {
+  flex-direction: column;
+  min-width: 0;
+}
+
+.quiz fieldset label {
+  padding: 0.5rem 0;
+}
+
+.quiz input[type="radio"] {
+  width: 1.3rem;
+  height: 1.3rem;
+  accent-color: var(--exit);
+}
+
+.quiz input[type="text"] {
+  width: 100%;
+  max-width: 16rem;
+  padding: 0.7rem;
+  font: inherit;
+  border: 2px solid var(--exit);
+  border-radius: 4px;
+}
