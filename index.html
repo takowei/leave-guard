@@ -55,6 +55,27 @@
             >在新分頁開啟</a
           >
         </p>
+        <div class="teach">
+          <h2>教它認得手機動作</h2>
+          <p>每支手機送出的訊號不同。停止監看後選一個動作，照畫面做一次，就知道抓不抓得到。</p>
+          <div class="actions">
+            <select id="action" aria-label="要校準的動作">
+              <option>下拉通知欄</option>
+              <option>打開控制中心</option>
+              <option>打開 Gemini</option>
+              <option>點網址列</option>
+              <option>打開分享選單</option>
+              <option>在網頁中尋找</option>
+              <option>打開分頁總覽</option>
+              <option>打開 App 切換畫面</option>
+              <option>呼叫 Siri 或語音助理</option>
+              <option>長按選取文字</option>
+              <option>截圖</option>
+            </select>
+            <button id="calibrate" type="button">開始校準</button>
+          </div>
+          <ul id="learned"></ul>
+        </div>
         <fieldset>
           <legend>離開時</legend>
           <label><input id="sound" type="checkbox" checked /> 發出警示音</label>
@@ -92,9 +113,16 @@
         <button id="warning-leave" type="button" class="secondary" hidden>仍要離開</button>
       </div>
     </dialog>
+    <dialog id="calibration" class="calm" aria-labelledby="calibration-title">
+      <h2 id="calibration-title" role="status"></h2>
+      <p id="calibration-detail"></p>
+      <div class="actions"><button id="calibration-close" type="button">完成</button></div>
+    </dialog>
     <div id="toast" class="toast" role="status"></div>
 
-    <script src="leave-guard.js?v=5"></script>
-    <script src="app.js?v=5"></script>
+    <script src="signal-collector.js?v=7"></script>
+    <script src="calibration.js?v=7"></script>
+    <script src="leave-guard.js?v=7"></script>
+    <script src="app.js?v=7"></script>
   </body>
 </html>

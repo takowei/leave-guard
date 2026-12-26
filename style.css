@@ -216,6 +216,19 @@ fieldset label {
   align-items: center;
 }
 
+.teach {
+  margin-top: 2rem;
+}
+
+select {
+  padding: 0.7rem;
+  font: inherit;
+  color: inherit;
+  background: #fff;
+  border: 2px solid var(--exit);
+  border-radius: 4px;
+}
+
 .log-head {
   display: flex;
   align-items: center;
@@ -274,6 +287,10 @@ dialog {
   background: var(--alarm);
   border: 8px solid #fff;
   border-radius: 8px;
+}
+
+dialog.calm {
+  background: var(--exit-deep);
 }
 
 dialog h2 {

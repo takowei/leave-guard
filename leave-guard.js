@@ -13,10 +13,14 @@
   const FRAME_STALL_MS = 600;
   const SYSTEM_UI_COOLDOWN_MS = 3000;
   const FULLSCREEN_SETTLE_MS = 1500;
+  const PANEL_PX = 100;
+  const PANEL_SETTLE_MS = 250;
+  const RETURN_SETTLE_MS = 1000;
   const TOP_EDGE_PX = 24;
   const BAR_HEIGHT_PX = 20;
   const SHRINK_RATIO = 0.75;
   const ACTIVITY_EVENTS = ["pointermove", "pointerdown", "keydown", "wheel", "touchstart"];
+  const EDITABLE = "input:not([type=checkbox]), textarea, [contenteditable]";
   const noop = () => {};
 
   const windowArea = () => window.outerWidth * window.outerHeight;
@@ -38,8 +42,10 @@
       if (this.running) return;
       this.running = true;
       this.exitAllowed = false;
+      this.returnedAt = performance.now(); // 按下開始的觸控餘波也不算
       this.blurred = false;
       this.confirmingUnload = false;
+      this.panelLabel = null;
       this.controller = new AbortController();
       this.largestArea = windowArea();
       this.isShrunk = false;
@@ -60,6 +66,7 @@
       this.controller.abort();
       clearInterval(this.timer);
       clearInterval(this.pollTimer);
+      clearTimeout(this.panelTimer);
       cancelAnimationFrame(this.frameRequest);
     }
 
@@ -80,6 +87,9 @@
       on(document.documentElement, "mouseleave", () => this.#emit("pointer"));
       on(document, "click", (event) => this.#handleLink(event), { capture: true });
       on(document, "auxclick", (event) => this.#handleLink(event), { capture: true });
+      if (window.visualViewport) {
+        on(window.visualViewport, "resize", () => this.#checkPanel());
+      }
       if (window.screen.addEventListener) {
         on(window.screen, "change", () => this.#checkSecondScreen());
       }
@@ -101,8 +111,10 @@
       if (!this.isEnabled(type)) return;
       if (!this.away) {
         this.away = { type, at: Date.now() };
-      } else if (type === "hidden" && this.away.type === "blur") {
+        if (type === "panel" && this.panelLabel) this.away.label = this.panelLabel;
+      } else if (type === "hidden" && this.away.type !== "hidden") {
         this.away.type = "hidden";
+        delete this.away.label;
       } else {
         return;
       }
@@ -113,6 +125,7 @@
       if (!this.away) return;
       const episode = { ...this.away, duration: Date.now() - this.away.at };
       this.away = null;
+      this.returnedAt = performance.now();
       this.#resetClocks();
       this.onReturn(episode);
     }
@@ -235,17 +248,46 @@
       );
     }
 
+    // 給外部回報：校準學到的訊號出現時呼叫。剛從別處回來的餘波不算。
+    reportSystemUi(label) {
+      const isJustBack = performance.now() - this.returnedAt < RETURN_SETTLE_MS;
+      if (this.running && !isJustBack) this.#emitSystemUi({ label });
+    }
+
+    // 記下面板的具體名稱（例如「打開 Gemini」），面板警告出現時一起顯示。
+    labelPanel(label) {
+      this.panelLabel = label;
+      if (this.away?.type !== "panel" || this.away.label === label) return;
+      this.away.label = label;
+      this.onLeave({ ...this.away });
+    }
+
+    // 瀏覽器面板（Gemini 等）或網址列鍵盤會縮小可視區，但網頁本身的高度不變。
+    #checkPanel() {
+      const { height, scale } = window.visualViewport;
+      const isTyping = document.activeElement?.matches(EDITABLE);
+      const isCovered = window.innerHeight - height * scale >= PANEL_PX;
+      clearTimeout(this.panelTimer);
+      if (!isCovered) {
+        this.panelLabel = null;
+        if (this.away?.type === "panel") this.#endAway();
+      } else if (!isTyping && !document.hidden && this.away?.type !== "panel") {
+        // 手機轉向的瞬間高度會亂跳，穩定後才算；期間每次變動都重新檢查。
+        this.panelTimer = setTimeout(() => this.#beginAway("panel"), PANEL_SETTLE_MS);
+      }
+    }
+
     #settleViewport() {
       this.settledAt = performance.now() + FULLSCREEN_SETTLE_MS;
       this.viewport = null;
     }
 
-    #emitSystemUi() {
+    #emitSystemUi(detail) {
       const now = performance.now();
       const isRepeat = this.lastSystemUi && now - this.lastSystemUi < SYSTEM_UI_COOLDOWN_MS;
       if (this.away || document.hidden || isRepeat) return;
       this.lastSystemUi = now;
-      this.#emit("systemui");
+      this.#emit("systemui", detail);
     }
 
     #pollSystemUi() {
@@ -272,9 +314,7 @@
 
     // 全螢幕時高度改變，代表系統列被拉出來；轉向和螢幕鍵盤除外。
     #pollViewport() {
-      const isTyping = document.activeElement?.matches(
-        "input, textarea, select, [contenteditable]",
-      );
+      const isTyping = document.activeElement?.matches(EDITABLE);
       if (!document.fullscreenElement || isTyping) {
         this.viewport = null;
         return;

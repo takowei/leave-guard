@@ -4,6 +4,7 @@
 
 - `leave-guard.js`：偵測核心，沒有相依套件，可單獨用在其他網站
 - `app.js`、`index.html`、`style.css`：介面、紀錄、警示音與通知
+- `signal-collector.js`、`calibration.js`：收集所有瀏覽器訊號，學習這支手機下拉通知欄時的特徵
 - `signals.html`：診斷頁，列出手機瀏覽器送出的原始訊號
 
 ## 用在其他網站

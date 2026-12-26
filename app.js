@@ -20,8 +20,14 @@
     },
     systemui: {
       name: "下拉手機通知欄、功能列",
-      hint: "手機進入全螢幕後最容易抓到",
+      hint: "每支手機不同，請先在下方校準",
       warning: "你可能拉出了手機的通知欄或功能列",
+      level: "alert",
+    },
+    panel: {
+      name: "打開 Gemini 等瀏覽器面板",
+      hint: "打開「問問 Gemini」，或點網址列打字",
+      warning: "瀏覽器面板或鍵盤蓋住了網頁，例如 Gemini、網址列",
       level: "alert",
     },
     unload: {
@@ -83,7 +89,10 @@
   const GONE = { warning: "你離開過這一頁，現在才回來", level: "alert" };
 
   const $ = (id) => document.getElementById(id);
-  const describe = (type) => DETECTORS[type] ?? GONE;
+  const describe = ({ type, label }) => {
+    const detector = DETECTORS[type] ?? GONE;
+    return label ? { ...detector, warning: `偵測到你可能在：${label}` } : detector;
+  };
   const formatTime = (ms) => new Date(ms).toLocaleTimeString("zh-TW", { hour12: false });
 
   function formatDuration(ms) {
@@ -95,7 +104,14 @@
   }
 
   function loadState() {
-    const empty = { active: false, startedAt: null, lastSeen: null, log: [], disabled: [] };
+    const empty = {
+      active: false,
+      startedAt: null,
+      lastSeen: null,
+      log: [],
+      disabled: [],
+      learned: [],
+    };
     try {
       return { ...empty, ...JSON.parse(localStorage.getItem(STORE_KEY)) };
     } catch {
@@ -112,6 +128,7 @@
   }
 
   const state = loadState();
+  const calibration = new window.Calibration();
   let audio = null;
   let pendingExit = null;
   let toastTimer = null;
@@ -132,7 +149,7 @@
     saveState();
     document.title = "⚠️ 請回到這一頁";
     beep();
-    notify(describe(episode.type).warning);
+    notify(describe(episode).warning);
     openWarning(episode);
     render();
   }
@@ -140,18 +157,18 @@
   function record(entry) {
     state.log = [...state.log, entry].slice(-MAX_LOG);
     saveState();
-    if (describe(entry.type).level === "alert") {
+    if (describe(entry).level === "alert") {
       if (!entry.duration) beep();
       openWarning(entry);
     } else {
-      showToast(describe(entry.type).warning);
+      showToast(describe(entry).warning);
     }
     render();
   }
 
   function openWarning(entry) {
     const isAway = Boolean(guard.away);
-    $("warning-reason").textContent = describe(entry.type).warning;
+    $("warning-reason").textContent = describe(entry).warning;
     $("warning-time").textContent = entry.duration
       ? `離開了 ${formatDuration(entry.duration)}，從 ${formatTime(entry.at)} 開始。`
       : `${formatTime(entry.at)} 偵測到。`;
@@ -238,14 +255,65 @@
     return document.documentElement.requestFullscreen();
   }
 
-  function handleToggle() {
-    if (state.active) {
-      stopWatching();
-      return;
+  // 校準期間不監看，免得警告視窗干擾結果。
+  async function calibrate() {
+    const action = $("action").value;
+    const setMessage = (title, detail) => {
+      $("calibration-title").textContent = title;
+      $("calibration-detail").textContent = detail;
+    };
+    const stages = {
+      still: ["先不要碰螢幕", "手離開螢幕，等 5 秒。"],
+      action: [`現在做：${action}`, "停 2 秒，再回到這一頁。8 秒後顯示結果。"],
+    };
+    $("calibration-close").hidden = true;
+    $("calibration").showModal();
+    const signals = await calibration.run((stage) => setMessage(...stages[stage]));
+    state.learned = { ...state.learned, [action]: signals };
+    saveState();
+    setMessage(...describeResult(action, signals));
+    renderLearned();
+    $("calibration-close").hidden = false;
+  }
+
+  const actionsFor = (key) =>
+    Object.keys(state.learned).filter((action) => state.learned[action].includes(key));
+
+  const findTwins = (action, signals) =>
+    Object.keys(state.learned).filter(
+      (other) => other !== action && signals.every((key) => actionsFor(key).includes(other)),
+    );
+
+  function describeResult(action, signals) {
+    if (signals.length === 0) {
+      return [
+        "沒有收到任何訊號",
+        "這個瀏覽器在做這個動作時沒有通知網頁。請確認有在 8 秒內完成，或換一個瀏覽器再試。",
+      ];
     }
-    startWatching();
-    const isPhone = matchMedia("(pointer: coarse)").matches;
-    if (isPhone && document.fullscreenEnabled) enterFullscreen().catch(() => {}); // 按鈕仍可手動進入
+    const twins = findTwins(action, signals);
+    const note =
+      twins.length > 0 ? `訊號和「${twins.join("、")}」一樣，只能合併判斷。` : "可以單獨辨認。";
+    return ["學會了", `${note}收到的訊號：${signals.join("、")}`];
+  }
+
+  function handleSignal(key) {
+    calibration.add(key);
+    const actions = actionsFor(key);
+    if (!state.active || actions.length === 0) return;
+    const label = actions.join("或");
+    if (key.startsWith("可視高減少")) guard.labelPanel(label);
+    else guard.reportSystemUi(label);
+  }
+
+  function renderLearned() {
+    const items = Object.entries(state.learned).map(([action, signals]) => {
+      const item = document.createElement("li");
+      const [title, detail] = describeResult(action, signals);
+      item.textContent = `${action}：${title}。${signals.length > 0 ? detail : ""}`;
+      return item;
+    });
+    $("learned").replaceChildren(...items);
   }
 
   function stopWatching() {
@@ -274,9 +342,9 @@
   }
 
   function exportCsv() {
-    const rows = state.log.map(({ type, at, duration }) => [
+    const rows = state.log.map(({ type, at, duration, label }) => [
       new Date(at).toLocaleString("zh-TW", { hour12: false }),
-      describe(type).warning,
+      describe({ type, label }).warning,
       duration ? Math.round(duration / 1000) : "",
     ]);
     const lines = [["時間", "行為", "離開秒數"], ...rows].map((row) =>
@@ -305,6 +373,7 @@
       : "按下開始後，離開這一頁的行為都會跳出警告並留下紀錄。";
     $("toggle").textContent = state.active ? "停止監看" : "開始監看";
     $("fullscreen").hidden = !state.active || !document.fullscreenEnabled;
+    $("calibrate").disabled = state.active;
     $("export").hidden = state.log.length === 0;
     renderRibbon(spans, now);
     renderLog();
@@ -327,7 +396,7 @@
       const item = document.createElement("li");
       const time = document.createElement("time");
       const text = document.createElement("span");
-      const { warning, level } = describe(entry.type);
+      const { warning, level } = describe(entry);
       item.dataset.level = level;
       time.textContent = formatTime(entry.at);
       text.textContent = entry.duration
@@ -363,11 +432,15 @@
 
   async function init() {
     renderDetectors();
+    renderLearned();
     render();
-    $("toggle").addEventListener("click", handleToggle);
+    $("toggle").addEventListener("click", () => (state.active ? stopWatching() : startWatching()));
     $("fullscreen").addEventListener("click", () =>
       enterFullscreen().catch(() => showToast("瀏覽器不允許進入全螢幕")),
     );
+    $("calibrate").addEventListener("click", calibrate);
+    $("calibration-close").addEventListener("click", () => $("calibration").close());
+    $("calibration").addEventListener("cancel", (event) => event.preventDefault());
     $("export").addEventListener("click", exportCsv);
     $("notify").addEventListener("change", toggleNotify);
     $("warning-stay").addEventListener("click", () => closeWarning(false));
@@ -383,6 +456,7 @@
       return;
     }
     Object.assign(state, loadState());
+    new window.SignalCollector(handleSignal);
     if (state.active) resumeWatching();
     setInterval(heartbeat, 1000);
     document.body.dataset.ready = "true";
