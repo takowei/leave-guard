@@ -1,5 +1,9 @@
 .paper {
   position: relative;
+}
+
+/* 只有高難度要攔住捲動，一般作答時手指放在題目上仍可捲頁。 */
+.paper.is-hard {
   touch-action: none;
 }
 
@@ -27,6 +31,12 @@
 
 .choices button {
   padding-inline: 0;
+}
+
+.option {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
 }
 
 #join {

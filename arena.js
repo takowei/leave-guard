@@ -1,7 +1,7 @@
 // 攻防頁：題目畫在 canvas 上（網頁裡沒有文字）、一次一題、限時、選項打散、
 // 鋪浮水印、離開就遮住。答案不放在網頁裡，所以不計分。
 (function () {
-  const SECONDS_PER_QUESTION = 45;
+  const SECONDS = { student: 120, hard: 45 };
   const SLIT_PX = 64; // 按住時露出的高度，約兩行字
   const LETTERS = ["A", "B", "C", "D"];
   const FONT = '"Noto Sans TC", "PingFang TC", system-ui, sans-serif';
@@ -102,7 +102,7 @@
     pen.fillStyle = "#10261e";
     lines.forEach((line, i) => pen.fillText(line, 12, treeHeight + 30 + i * 30));
     drawWatermark(pen, width, height);
-    drawShutter(pen, width, height);
+    if (game.isHard) drawShutter(pen, width, height);
   }
 
   // 只留手指上方一條，單張截圖拿不到整題。
@@ -117,7 +117,7 @@
   }
 
   function moveSlit(event) {
-    if (!game || game.isCovered) return;
+    if (!game?.isHard || game.isCovered) return;
     // 手指會擋住字，所以露出的位置在手指上方。
     game.slitY = event.clientY - $("paper").getBoundingClientRect().top - 12;
     drawPaper();
@@ -164,7 +164,7 @@
       finish();
       return;
     }
-    game.secondsLeft = SECONDS_PER_QUESTION;
+    game.secondsLeft = game.isHard ? SECONDS.hard : SECONDS.student;
     game.slitY = null;
     drawPaper();
     showStatus();
@@ -190,6 +190,7 @@
         ...question,
         options: shuffle(question.options),
       })),
+      isHard: $("hard").checked,
       index: -1,
       warnings: 0,
       blocked: 0,
@@ -197,6 +198,7 @@
       slitY: null,
       log: [],
     };
+    $("paper").parentElement.classList.toggle("is-hard", game.isHard);
     $("intro").hidden = true;
     $("result").hidden = true;
     $("round").hidden = false;

@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="google" content="notranslate" />
     <title>攻防戰</title>
-    <link rel="stylesheet" href="style.css?v=20261226211101" />
-    <link rel="stylesheet" href="quiz.css?v=20261226211101" />
-    <link rel="stylesheet" href="copy-guard.css?v=20261226211101" />
-    <link rel="stylesheet" href="arena.css?v=20261226211101" />
+    <link rel="stylesheet" href="style.css?v=20261226211149" />
+    <link rel="stylesheet" href="quiz.css?v=20261226211149" />
+    <link rel="stylesheet" href="copy-guard.css?v=20261226211149" />
+    <link rel="stylesheet" href="arena.css?v=20261226211149" />
   </head>
   <body>
     <main class="quiz">
@@ -18,6 +18,10 @@
         <form id="join">
           <label for="player">代號（會印在題目上，只留在這一頁）</label>
           <input id="player" type="text" maxlength="12" autocomplete="off" required />
+          <label class="option">
+            <input id="hard" type="checkbox" />
+            高難度：每題 45 秒，按住才露出一小條題目
+          </label>
           <button type="submit">開始進攻</button>
         </form>
         <p class="tools">
@@ -43,9 +47,9 @@
         <button id="again" type="button">再攻一次</button>
       </section>
     </main>
-    <script src="fresh.js?v=20261226211101"></script>
-    <script src="leave-guard.js?v=20261226211101"></script>
-    <script src="copy-guard.js?v=20261226211101"></script>
-    <script src="arena.js?v=20261226211101"></script>
+    <script src="fresh.js?v=20261226211149"></script>
+    <script src="leave-guard.js?v=20261226211149"></script>
+    <script src="copy-guard.js?v=20261226211149"></script>
+    <script src="arena.js?v=20261226211149"></script>
   </body>
 </html>
