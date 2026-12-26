@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>手機訊號測試</title>
+    <link rel="stylesheet" href="style.css" />
+    <style>
+      main {
+        display: block;
+        padding: 1.5rem 1.25rem;
+      }
+      main > * + * {
+        margin-top: 1rem;
+      }
+      small {
+        overflow-wrap: anywhere;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>手機訊號測試</h1>
+      <p>按「清空並開始」，手離開螢幕 2 秒，再下拉通知欄，停 3 秒後收回。完成後截圖這一頁。</p>
+      <button id="clear" type="button">清空並開始</button>
+      <p id="empty">還沒有收到訊號。</p>
+      <ol id="log" class="log"></ol>
+      <small id="device"></small>
+    </main>
+    <script src="signals.js"></script>
+  </body>
+</html>

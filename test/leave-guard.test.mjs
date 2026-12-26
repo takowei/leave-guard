@@ -185,3 +185,12 @@ test("閒置與睡眠", async () => {
   await other.clock.fastForward(20_000);
   assert.deepEqual(await other.evaluate(() => window.seen), ["idle", "sleep"]);
 });
+
+test("訊號測試頁列出原始事件，清空後重新開始", async () => {
+  const signals = await context.newPage();
+  await signals.goto(`${base}/signals.html`);
+  await signals.evaluate(() => window.dispatchEvent(new Event("blur")));
+  assert.match(await signals.textContent("#log"), /blur/);
+  await signals.click("#clear");
+  assert.doesNotMatch(await signals.textContent("#log"), /blur/);
+});
