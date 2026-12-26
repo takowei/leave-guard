@@ -4,8 +4,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>測驗偵測實驗</title>
-    <link rel="stylesheet" href="style.css?v=8" />
-    <link rel="stylesheet" href="quiz.css?v=8" />
+    <link rel="stylesheet" href="style.css?v=9" />
+    <link rel="stylesheet" href="quiz.css?v=9" />
+    <link rel="stylesheet" href="copy-guard.css?v=9" />
   </head>
   <body>
     <main class="quiz">
@@ -17,6 +18,7 @@
       </section>
       <form id="quiz" hidden>
         <p id="count" role="status">警告 0 次</p>
+        <p id="blocked" role="status"></p>
         <img
           src="tree.svg"
           alt="二元搜尋樹：根是 8，左子樹 3 有子節點 1 和 6，右子樹 10 有右子節點 14"
@@ -54,8 +56,9 @@
       <ul id="reasons"></ul>
       <div class="actions"><button id="back" type="button">回到測驗</button></div>
     </dialog>
-    <script src="signal-collector.js?v=8"></script>
-    <script src="leave-guard.js?v=8"></script>
-    <script src="quiz.js?v=8"></script>
+    <script src="signal-collector.js?v=9"></script>
+    <script src="leave-guard.js?v=9"></script>
+    <script src="copy-guard.js?v=9"></script>
+    <script src="quiz.js?v=9"></script>
   </body>
 </html>

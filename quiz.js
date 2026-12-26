@@ -122,7 +122,13 @@
     isWarning = false;
   }
 
+  function reportBlocked(action) {
+    $("blocked").textContent = `這份測驗不能複製，已擋下：${action}`;
+    if (startedAt !== null) addLog(`已擋下：${action}`);
+  }
+
   trackTouch();
+  new window.CopyGuard(document.body, reportBlocked);
   new window.SignalCollector(handleSignal);
   $("start").addEventListener("click", start);
   $("quiz").addEventListener("submit", submit);

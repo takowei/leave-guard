@@ -1,0 +1,23 @@
+.no-copy {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* iOS 的輸入框若不能選取，會連字都打不進去。 */
+.no-copy :is(input, textarea) {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* 圖片不接收觸碰，長按就叫不出儲存或原況文字。 */
+.no-copy img {
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+@media print {
+  .no-copy {
+    display: none !important;
+  }
+}

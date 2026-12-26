@@ -48,3 +48,28 @@ test("網頁失去焦點會立即警告", async () => {
   await page.locator("#warning[open]").waitFor({ timeout: 1000 });
   assert.match(await page.textContent("#reasons"), /blur/);
 });
+
+test("題目不能選取、複製、拖曳或叫出選單", async () => {
+  const result = await page.evaluate(() => {
+    const isBlocked = (type) =>
+      !document
+        .querySelector("legend")
+        .dispatchEvent(new Event(type, { bubbles: true, cancelable: true }));
+    return {
+      blocked: ["copy", "cut", "contextmenu", "dragstart", "selectstart"].map(isBlocked),
+      select: getComputedStyle(document.querySelector("legend")).userSelect,
+      fieldSelect: getComputedStyle(document.querySelector("#q3")).userSelect,
+    };
+  });
+  assert.deepEqual(result.blocked, [true, true, true, true, true]);
+  assert.equal(result.select, "none");
+  assert.equal(result.fieldSelect, "text");
+});
+
+test("全選再複製，剪貼簿不會拿到題目", async () => {
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.evaluate(() => navigator.clipboard.writeText("原本的內容"));
+  await page.keyboard.press("Control+A");
+  await page.keyboard.press("Control+C");
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), "原本的內容");
+});
