@@ -3,10 +3,10 @@
 偵測使用者離開網頁的行為，跳出警告並留下紀錄。純靜態網站，直接開啟 `index.html` 即可。
 
 - `leave-guard.js`：偵測核心，沒有相依套件，可單獨用在其他網站
-- `app.js`、`index.html`、`style.css`：介面、紀錄、警示音與通知
+- `monitor.html`、`app.js`、`style.css`：離開警報，介面、紀錄、警示音與通知
 - `signal-collector.js`、`calibration.js`：收集所有瀏覽器訊號，學習這支手機下拉通知欄時的特徵
 - `copy-guard.js`、`copy-guard.css`：擋下選取、複製、長按選單、拖曳與列印
-- `arena.html`：攻防頁，題目畫成圖片、限時、浮水印、離開就遮住
+- `index.html`、`arena.js`：首頁，攻防戰，題目畫成圖片、限時、浮水印、離開就遮住
 - `quiz.html`：測驗實驗頁，警告時寫出觸發的訊號
 - `signals.html`：診斷頁，列出手機瀏覽器送出的原始訊號
 
@@ -24,6 +24,10 @@
   startButton.addEventListener("click", () => guard.start());
 </script>
 ```
+
+## 發布
+
+先執行 `bash release.sh` 更新版本號，再 commit 與 push。使用者的網址固定，網頁會自動換到新版。
 
 ## 測試
 

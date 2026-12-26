@@ -1,128 +1,51 @@
 <!doctype html>
-<html lang="zh-Hant">
+<html lang="zh-Hant" translate="no">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>離開警報</title>
-    <link
-      rel="icon"
-      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'><path fill='%23007a4d' d='M0 0h8v8H0z'/><path fill='white' d='M4 1h3v6H4z'/></svg>"
-    />
-    <link rel="stylesheet" href="style.css" />
+    <meta name="google" content="notranslate" />
+    <title>攻防戰</title>
+    <link rel="stylesheet" href="style.css?v=20261226210308" />
+    <link rel="stylesheet" href="quiz.css?v=20261226210308" />
+    <link rel="stylesheet" href="copy-guard.css?v=20261226210308" />
+    <link rel="stylesheet" href="arena.css?v=20261226210308" />
   </head>
-  <body data-status="off">
-    <header class="sign">
-      <svg class="picto" viewBox="0 0 200 160" aria-hidden="true">
-        <path class="door" d="M112 8h76v144h-76z" />
-        <g class="pose-stand">
-          <circle cx="56" cy="30" r="13" />
-          <path d="M56 56v42M56 60l-17 34M56 60l17 34M56 98l-11 48M56 98l11 48" />
-        </g>
-        <g class="pose-run">
-          <circle cx="118" cy="30" r="13" />
-          <path
-            d="M106 54L88 94M106 56l26 14 18-12M104 56L78 60 66 82M88 94l28 16-4 36M88 94l-16 28-32 4"
-          />
-        </g>
-      </svg>
-      <div class="sign-text">
-        <h1 id="status" role="status">還沒開始監看</h1>
-        <p id="summary"></p>
-        <div class="actions">
-          <button id="toggle" type="button">開始監看</button>
-          <button id="fullscreen" type="button" class="secondary" hidden>進入全螢幕</button>
-        </div>
-        <p id="other-tab" hidden>另一個分頁已經開著這個網站。請關掉其中一個，再重新整理。</p>
-        <p id="storage-error" hidden>瀏覽器無法儲存資料，關閉這一頁後紀錄會消失。</p>
-      </div>
-      <div
-        id="ribbon"
-        class="ribbon"
-        role="img"
-        aria-label="監看期間的時間軸，紅色是離開的時段"
-      ></div>
-    </header>
-
-    <main>
-      <section>
-        <h2>偵測項目</h2>
-        <div id="detectors" class="detectors"></div>
-        <p>
-          測試連結：<a href="https://example.com/">在這個分頁開啟 example.com</a>、<a
-            href="https://example.com/"
-            target="_blank"
-            rel="noopener"
-            >在新分頁開啟</a
+  <body>
+    <main class="quiz">
+      <section id="intro">
+        <h1>攻防戰</h1>
+        <p>你的目標：把題目的文字帶出去，而且不留下警告。</p>
+        <form id="join">
+          <label for="player">代號（會印在題目上，只留在這一頁）</label>
+          <input id="player" type="text" maxlength="12" autocomplete="off" required />
+          <button type="submit">開始進攻</button>
+        </form>
+        <p class="tools">
+          其他工具：<a href="monitor.html">離開警報</a>、<a href="quiz.html">下拉通知欄實驗</a>、<a
+            href="signals.html"
+            >手機訊號測試</a
           >
         </p>
-        <div class="teach">
-          <h2>教它認得手機動作</h2>
-          <p>每支手機送出的訊號不同。停止監看後選一個動作，照畫面做一次，就知道抓不抓得到。</p>
-          <div class="actions">
-            <select id="action" aria-label="要校準的動作">
-              <option>下拉通知欄</option>
-              <option>打開控制中心</option>
-              <option>打開 Gemini</option>
-              <option>點網址列</option>
-              <option>打開分享選單</option>
-              <option>在網頁中尋找</option>
-              <option>打開分頁總覽</option>
-              <option>打開 App 切換畫面</option>
-              <option>呼叫 Siri 或語音助理</option>
-              <option>長按選取文字</option>
-              <option>截圖</option>
-            </select>
-            <button id="calibrate" type="button">開始校準</button>
-          </div>
-          <ul id="learned"></ul>
-        </div>
-        <fieldset>
-          <legend>離開時</legend>
-          <label><input id="sound" type="checkbox" checked /> 發出警示音</label>
-          <label><input id="notify" type="checkbox" /> 發送桌面通知</label>
-        </fieldset>
       </section>
-
-      <section>
-        <div class="log-head">
-          <h2>離開紀錄</h2>
-          <button id="export" type="button" class="secondary" hidden>下載 CSV</button>
+      <section id="round" hidden>
+        <p id="status" role="status"></p>
+        <div class="paper">
+          <canvas id="paper" role="img" aria-label="題目以圖片顯示，無法朗讀"></canvas>
+          <button id="cover" type="button" hidden>題目已遮住，點這裡繼續</button>
         </div>
-        <p id="log-empty">還沒有紀錄。開始監看後，試著切到別的分頁再回來。</p>
+        <div id="choices" class="choices"></div>
+        <p id="blocked" role="status"></p>
+      </section>
+      <section id="result" hidden>
+        <h1>進攻結束</h1>
+        <p id="summary"></p>
         <ol id="log" class="log"></ol>
-      </section>
-
-      <section class="limits">
-        <h2>網頁做不到的事</h2>
-        <ul>
-          <li>無法阻止離開，只能警告。關閉前的確認視窗由瀏覽器提供，文字不能改。</li>
-          <li>看不到你去了哪個網站或程式，只知道你離開了。</li>
-          <li>手機下拉通知欄或功能列時，要瀏覽器有通知網頁才偵測得到，各家手機不同。</li>
-          <li>偵測不到看手機、看旁邊的螢幕，或用另一台電腦。</li>
-          <li>重新整理後，要先在頁面上點一下，關閉前的確認視窗和警示音才會恢復。</li>
-          <li>紀錄只存在這個瀏覽器，懂技術的人可以修改，不能單獨當成作弊證據。</li>
-        </ul>
+        <button id="again" type="button">再攻一次</button>
       </section>
     </main>
-
-    <dialog id="warning" aria-labelledby="warning-reason">
-      <h2 id="warning-reason"></h2>
-      <p id="warning-time"></p>
-      <div class="actions">
-        <button id="warning-stay" type="button">留在這一頁</button>
-        <button id="warning-leave" type="button" class="secondary" hidden>仍要離開</button>
-      </div>
-    </dialog>
-    <dialog id="calibration" class="calm" aria-labelledby="calibration-title">
-      <h2 id="calibration-title" role="status"></h2>
-      <p id="calibration-detail"></p>
-      <div class="actions"><button id="calibration-close" type="button">完成</button></div>
-    </dialog>
-    <div id="toast" class="toast" role="status"></div>
-
-    <script src="signal-collector.js?v=7"></script>
-    <script src="calibration.js?v=7"></script>
-    <script src="leave-guard.js?v=7"></script>
-    <script src="app.js?v=7"></script>
+    <script src="fresh.js?v=20261226210308"></script>
+    <script src="leave-guard.js?v=20261226210308"></script>
+    <script src="copy-guard.js?v=20261226210308"></script>
+    <script src="arena.js?v=20261226210308"></script>
   </body>
 </html>

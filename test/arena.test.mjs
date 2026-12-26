@@ -6,7 +6,7 @@ import { chromium, devices } from "playwright-core";
 const CHROME_PATH =
   process.env.CHROME_PATH ??
   `${homedir()}/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome`;
-const PAGE_URL = new URL("../arena.html", import.meta.url).href;
+const PAGE_URL = new URL("../index.html", import.meta.url).href;
 let browser, page;
 
 // 用 file:// 開頁時，要加這個參數測試才能讀回畫布內容。

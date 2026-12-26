@@ -36,7 +36,7 @@ beforeEach(async () => {
   page.errors = [];
   page.on("pageerror", (error) => page.errors.push(error.message));
   await page.goto(`${base}/previous`);
-  await page.goto(base);
+  await page.goto(`${base}/monitor.html`);
   await page.locator("body[data-ready]").waitFor();
   await page.click("#toggle");
 });
@@ -158,7 +158,7 @@ test("真的離開後回來，會補記並繼續監看", async () => {
   page.on("dialog", (dialog) => dialog.accept());
   await page.goto(`${base}/elsewhere`);
   await page.waitForTimeout(500);
-  await page.goto(base);
+  await page.goto(`${base}/monitor.html`);
   await page.locator("#warning[open]").waitFor();
   assert.deepEqual(await types(), ["unload", "gone"]);
   assert.equal(await page.getAttribute("body", "data-status"), "here");
@@ -169,7 +169,7 @@ test("上一頁會被攔下，選擇仍要離開才離開", async () => {
   await page.locator("#warning[open]").waitFor();
   assert.match(await reason(), /上一頁/);
   await page.click("#warning-stay");
-  assert.equal(page.url(), `${base}/`);
+  assert.equal(page.url(), `${base}/monitor.html`);
 
   await page.evaluate(() => history.back());
   await page.click("#warning-leave");
@@ -181,7 +181,7 @@ test("點連結會先詢問，留下就不跳頁", async () => {
   await page.click("main a");
   assert.match(await reason(), /連結/);
   await page.click("#warning-stay");
-  assert.equal(page.url(), `${base}/`);
+  assert.equal(page.url(), `${base}/monitor.html`);
   await page.click("main a");
   await page.click("#warning-leave");
   await page.waitForURL("**/elsewhere");
@@ -212,9 +212,20 @@ test("關掉的項目與停止監看後都不再觸發", async () => {
   assert.deepEqual(await types(), []);
 });
 
+test("有新版時自動重新載入一次，之後不再重複", async () => {
+  const visitor = await (await browser.newContext()).newPage();
+  let loads = 0;
+  visitor.on("request", (request) => (loads += request.isNavigationRequest() ? 1 : 0));
+  await visitor.route("**/version.txt", (route) => route.fulfill({ body: "99999" }));
+  await visitor.goto(`${base}/index.html`);
+  await visitor.waitForTimeout(1500);
+  assert.equal(loads, 2);
+  await visitor.context().close();
+});
+
 test("第二個分頁不會重複監看", async () => {
   const second = await context.newPage();
-  await second.goto(base);
+  await second.goto(`${base}/monitor.html`);
   await second.locator("#other-tab").waitFor();
   assert.equal(await second.isDisabled("#toggle"), true);
 });
